@@ -28,7 +28,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, serverTimestamp, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-// 1) Paste your Firebase project's Web App config below.
 const firebaseConfig = {
   apiKey: "PASTE_API_KEY",
   authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
@@ -104,6 +103,7 @@ const jobs = [
 ["Quality Analyst","Other Jobs","₹18,000–₹32,000","Gurugram","Full-time","Graduate","Review service quality and process checks."]
 ].map((j,i)=>({id:i+1,title:j[0],category:j[1],salary:j[2],location:j[3],type:j[4],qualification:j[5],description:j[6],company:"HER JOBS Partner Network",age:"18+ years",image:`https://images.unsplash.com/photo-${["1494790108377-be9c29b29330","1534528741775-53994a69daeb","1500648767791-00dcc994a43e","1544005313-94ddf0286df2","1488426862026-3ee34a7d66df"][i%5]}?auto=format&fit=crop&w=300&q=80`}));
 
+// Content Writing कार्ड और उसके अंदर के 5 roles को वैसे ही रखा गया है
 const contentWritingOptions = [
 {id:2001,title:"Content Writing",category:"Content Writing",salary:"₹22,000–₹35,000",location:"Remote / Work from home",type:"Freelance / Full-time",qualification:"Writing skills",description:"Write original articles, website content, captions and short-form copy."},
 {id:2002,title:"SPA Job – Reception / Wellness Assistant",category:"Content Writing",salary:"₹21,000–₹30,000",location:"Delhi NCR",type:"Full-time",qualification:"12th Pass / Relevant training",description:"Professional spa and wellness centre reception, appointment coordination and customer assistance. Therapist duties require appropriate training."},
@@ -113,14 +113,39 @@ const contentWritingOptions = [
 ].map((j,i)=>({...j,company:"HER JOBS Partner Network",age:"18+ years",image:`https://images.unsplash.com/photo-${["1494790108377-be9c29b29330","1534528741775-53994a69daeb","1544005313-94ddf0286df2","1488426862026-3ee34a7d66df","1500648767791-00dcc994a43e"][i]}?auto=format&fit=crop&w=300&q=80`}));
 jobs.unshift({id:1000,title:"Content Writing",category:"Featured Jobs",salary:"₹21,000–₹35,000",location:"Remote / Delhi NCR",type:"5 job options",qualification:"Select your preferred role",description:"One collection with five different opportunities.",company:"HER JOBS Featured Collection",age:"18+ years",image:"https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=300&q=80",isGroup:true});
 
-
 const categories=["All Jobs",...new Set(jobs.map(j=>j.category))];let activeCategory="All Jobs",selectedJob=null,applications=[],unsubscribe=null;
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function renderFilters(){$("filters").innerHTML=categories.map(c=>`<button class="chip ${c===activeCategory?'active':''}" data-category="${esc(c)}">${esc(c)}</button>`).join("");}
-function renderJobs(){const term=$("search").value.trim().toLowerCase();const filtered=jobs.filter(j=>(activeCategory==="All Jobs"||j.category===activeCategory)&&[j.title,j.category,j.location,j.qualification,j.type,...(j.isGroup?contentWritingOptions.map(x=>x.title):[])].join(" ").toLowerCase().includes(term));$("jobCount").textContent=`${filtered.length} jobs found`;$("jobGrid").innerHTML=filtered.length?filtered.map(j=>`<article class="job-card ${j.isGroup?'featured':''}" data-job="${j.id}"><img class="job-photo" src="${j.image}" alt="${esc(j.title)}" loading="lazy"><span class="job-tag">${esc(j.type)}</span><h3>${esc(j.title)}</h3><div class="company">${j.isGroup?'5 different roles inside':esc(j.category+' · '+j.company)}</div><div class="meta"><span>📍 ${esc(j.location)}</span><span>🎓 ${esc(j.qualification)}</span></div><div class="card-bottom"><span class="salary">${esc(j.salary)}</span><span class="view">${j.isGroup?'Explore 5 jobs →':'View details →'}</span></div></article>`).join(""):`<div class="empty">No jobs match your search. Try another keyword or category.</div>`;}
+
+function renderJobs(){
+  const term=$("search").value.trim().toLowerCase();
+  const filtered=jobs.filter(j=>(activeCategory==="All Jobs"||j.category===activeCategory)&&[j.title,j.category,j.location,j.qualification,j.type,...(j.isGroup?contentWritingOptions.map(x=>x.title):[])].join(" ").toLowerCase().includes(term));
+  $("jobCount").textContent=`${filtered.length} jobs found`;
+  $("jobGrid").innerHTML=filtered.length?filtered.map(j=>{
+    // Content Writing (j.isGroup) को छोड़कर बाकी सभी जॉब्स पर "Hiring Full" दिखाया गया है
+    const statusLabel = j.isGroup ? esc(j.type) : "Hiring Full";
+    const actionLabel = j.isGroup ? "Explore 5 jobs →" : "Hiring Full";
+    return `<article class="job-card ${j.isGroup?'featured':''}" data-job="${j.id}"><img class="job-photo" src="${j.image}" alt="${esc(j.title)}" loading="lazy"><span class="job-tag">${statusLabel}</span><h3>${esc(j.title)}</h3><div class="company">${j.isGroup?'5 different roles inside':esc(j.category+' · '+j.company)}</div><div class="meta"><span>📍 ${esc(j.location)}</span><span>🎓 ${esc(j.qualification)}</span></div><div class="card-bottom"><span class="salary">${esc(j.salary)}</span><span class="view">${actionLabel}</span></div></article>`;
+  }).join(""):`<div class="empty">No jobs match your search. Try another keyword or category.</div>`;
+}
+
 function openModal(id){$(id).classList.add("show")}function closeModal(id){$(id).classList.remove("show")}
-function showDetails(id){selectedJob=[...jobs,...contentWritingOptions].find(j=>j.id===Number(id));if(!selectedJob)return;const j=selectedJob;$("detailContent").innerHTML=`<div class="detail-hero"><img src="${j.image}" alt=""><div><h2>${esc(j.title)}</h2><div class="company">${esc(j.company)} · ${esc(j.category)}</div><div class="salary" style="margin-top:8px">${esc(j.salary)}</div></div></div><div class="detail-grid"><div class="detail-item"><small>Location</small><b>${esc(j.location)}</b></div><div class="detail-item"><small>Job type</small><b>${esc(j.type)}</b></div><div class="detail-item"><small>Qualification</small><b>${esc(j.qualification)}</b></div><div class="detail-item"><small>Minimum age</small><b>${esc(j.age)}</b></div></div><h3>Job description</h3><p class="description">${esc(j.description)} This is a sample listing. Confirm the employer, salary, work location and conditions before accepting an offer.</p><div class="actions"><a class="btn ghost" href="tel:+910000000000">Call HR</a><button class="btn" id="detailApply">Apply Now</button></div><p class="company">HR contact number will be updated by the portal administrator.</p>`;$("detailApply").onclick=()=>{closeModal("detailModal");openApply(j.id)};openModal("detailModal");}
+function showDetails(id){
+  selectedJob=[...jobs,...contentWritingOptions].find(j=>j.id===Number(id));
+  if(!selectedJob)return;
+  const j=selectedJob;
+  const isCwRole = j.isGroup || j.category === "Content Writing";
+  const displayType = isCwRole ? esc(j.type) : "Hiring Full";
+  $("detailContent").innerHTML=`<div class="detail-hero"><img src="${j.image}" alt=""><div><h2>${esc(j.title)}</h2><div class="company">${esc(j.company)} · ${esc(j.category)}</div><div class="salary" style="margin-top:8px">${esc(j.salary)}</div></div></div><div class="detail-grid"><div class="detail-item"><small>Location</small><b>${esc(j.location)}</b></div><div class="detail-item"><small>Job type</small><b>${displayType}</b></div><div class="detail-item"><small>Qualification</small><b>${esc(j.qualification)}</b></div><div class="detail-item"><small>Minimum age</small><b>${esc(j.age)}</b></div></div><h3>Job description</h3><p class="description">${esc(j.description)} This is a sample listing. Confirm the employer, salary, work location and conditions before accepting an offer.</p><div class="actions"><a class="btn ghost" href="tel:+910000000000">Call HR</a><button class="btn" id="detailApply">${isCwRole ? "Apply Now" : "Hiring Full"}</button></div><p class="company">HR contact number will be updated by the portal administrator.</p>`;
+  $("detailApply").onclick=()=>{
+    if(!isCwRole) return;
+    closeModal("detailModal");
+    openApply(j.id);
+  };
+  openModal("detailModal");
+}
+
 function openApply(id){selectedJob=[...jobs,...contentWritingOptions].find(j=>j.id===Number(id));$("applyJobName").textContent=`Applying for: ${selectedJob.title} · ${selectedJob.category}`;$("applyForm").reset();$("applyMessage").textContent="";openModal("applyModal");}
 $("filters").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;activeCategory=b.dataset.category;renderFilters();renderJobs()});
 $("jobGrid").addEventListener("click",e=>{const c=e.target.closest("[data-job]");if(!c)return;const item=jobs.find(j=>j.id===Number(c.dataset.job));if(item?.isGroup){$("categoryOptions").innerHTML=contentWritingOptions.map(j=>`<article class="job-card" style="margin-top:12px;min-height:180px;padding:58px 13px 13px" data-option="${j.id}"><img class="job-photo" src="${j.image}" alt="" style="width:66px;height:66px;top:-20px"><span class="job-tag">${esc(j.type)}</span><h3 style="font-size:15px">${esc(j.title)}</h3><div class="company">${esc(j.location)}</div><div class="card-bottom"><span class="salary">${esc(j.salary)}</span><span class="view">Select →</span></div></article>`).join("");openModal("categoryModal");}else showDetails(c.dataset.job)});
@@ -130,16 +155,65 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeModal(b.
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModal(m.id)}));
 
 $("applyForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const age=Number(f.get("age"));if(age<18){$("applyMessage").textContent="Applicants must be at least 18 years old.";return;}if(!db){$("applyMessage").textContent="Firebase is not connected yet. Add your Firebase config to enable applications.";return;}const btn=$("submitApplication");btn.disabled=true;btn.textContent="Submitting...";try{await addDoc(collection(db,"applications"),{name:String(f.get("name")).trim(),age,phone:String(f.get("phone")).trim(),email:String(f.get("email")||"").trim(),city:String(f.get("city")||"").trim(),jobId:selectedJob.id,jobTitle:selectedJob.title,jobCategory:selectedJob.category,jobLocation:selectedJob.location,createdAt:serverTimestamp(),status:"New"});$("applyMessage").textContent="Application submitted successfully! The HER JOBS admin can now view it.";e.currentTarget.reset();}catch(err){console.error(err);$("applyMessage").textContent="Could not submit. Please check Firebase setup and try again.";}finally{btn.disabled=false;btn.textContent="Submit application";}});
+
 let adminPinPassed=false;
 $("adminOpen").onclick=()=>{openModal("adminModal");$("adminPinGate").classList.remove("hidden");$("adminLogin").classList.add("hidden");$("adminPinForm").reset();$("pinMessage").textContent="";adminPinPassed=false;};
 $("adminPinForm").addEventListener("submit",e=>{e.preventDefault();const pin=new FormData(e.currentTarget).get("pin");if(pin==="9953"){adminPinPassed=true;$("adminPinGate").classList.add("hidden");if(auth?.currentUser){$("adminLogin").classList.add("hidden");$("adminDashboard").classList.remove("hidden");startApplications();}else{$("adminLogin").classList.remove("hidden");}if(!firebaseReady)$("loginMessage").textContent="Firebase config is missing. Add your project's Web App config in this file.";}else{$("pinMessage").textContent="Incorrect code. Please try again.";}});
-$("adminLoginForm").addEventListener("submit",async e=>{e.preventDefault();if(!auth){$("loginMessage").textContent="Firebase is not configured.";return;}const f=new FormData(e.currentTarget);try{await signInWithEmailAndPassword(auth,f.get("email"),f.get("password"));$("loginMessage").textContent="";}catch(err){$("loginMessage").textContent="Login failed. Check your email/password and Firebase Authentication setup.";console.error(err);}});
-if(auth)onAuthStateChanged(auth,user=>{if(user&&adminPinPassed){$("adminPinGate").classList.add("hidden");$("adminLogin").classList.add("hidden");$("adminDashboard").classList.remove("hidden");startApplications();}else{$("adminDashboard").classList.add("hidden");if(user){$("adminPinGate").classList.remove("hidden");$("adminLogin").classList.add("hidden");}else{$("adminLogin").classList.remove("hidden");}if(unsubscribe){unsubscribe();unsubscribe=null;}}});
-function startApplications(){if(!db)return;if(unsubscribe)unsubscribe();const q=query(collection(db,"applications"),orderBy("createdAt","desc"));unsubscribe=onSnapshot(q,snap=>{applications=snap.docs.map(d=>({id:d.id,...d.data()}));renderApplications();},err=>{console.error(err);$("applicationRows").innerHTML='<tr><td colspan="6">Could not load applications. Check Firestore rules.</td></tr>';});}
-function renderApplications(){const today=new Date().toDateString();$("totalApps").textContent=applications.length;$("todayApps").textContent=applications.filter(a=>a.createdAt?.toDate?.().toDateString()===today).length;$("totalJobs").textContent=jobs.length;const term=$("adminSearch").value.toLowerCase();const rows=applications.filter(a=>[a.name,a.phone,a.jobTitle,a.city].join(" ").toLowerCase().includes(term));$("applicationRows").innerHTML=rows.length?rows.map(a=>`<tr><td>${a.createdAt?.toDate?a.createdAt.toDate().toLocaleString():"Just now"}</td><td>${esc(a.name)}</td><td>${esc(a.age)}</td><td><a href="tel:${esc(a.phone)}">${esc(a.phone)}</a></td><td>${esc(a.jobTitle)}</td><td>${esc(a.city)}</td></tr>`).join(""):'<tr><td colspan="6">No applications found.</td></tr>';}
-$("adminSearch").addEventListener("input",renderApplications);$("refreshApps").onclick=startApplications;$("adminLogout").onclick=()=>signOut(auth);
-$("exportCsv").onclick=()=>{const cols=["name","age","phone","email","city","jobTitle","jobCategory","jobLocation","status"];const csv=[cols.join(","),...applications.map(a=>cols.map(k=>'"'+String(a[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");const blob=new Blob([csv],{type:"text/csv"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="her-jobs-applications.csv";a.click();URL.revokeObjectURL(url);};
-const slides=[["Your career. Your choice.","Dream big.<br>Work your way.","Discover opportunities designed to help women build confidence, careers and financial independence.","👩🏻‍💻"],["Skills meet opportunity.","Find work that fits you.","Explore office, remote, education, healthcare and many more career options.","💼"],["A fresh start begins here.","Your next step starts today.","Search roles, learn about the opportunity and apply in just a few simple steps.","🌸"]];let slide=0;function setSlide(n){slide=n;$("slideEyebrow").textContent=slides[n][0];$("slideTitle").innerHTML=slides[n][1];$("slideText").textContent=slides[n][2];$("slideArt").textContent=slides[n][3];[...$("slideDots").children].forEach((d,i)=>d.classList.toggle("active",i===n));} [...$("slideDots").children].forEach((d,i)=>d.onclick=()=>setSlide(i));setInterval(()=>setSlide((slide+1)%slides.length),5000);
-renderFilters();renderJobs();
+
+function startApplications(){
+  if(!db)return;
+  if(unsubscribe)unsubscribe();
+  const q=query(collection(db,"applications"),orderBy("createdAt","desc"));
+  unsubscribe=onSnapshot(q,snap=>{
+    applications=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderApplications();
+  });
+}
+
+function renderApplications(){
+  const term=($("adminSearch")?.value||"").trim().toLowerCase();
+  const rows=applications.filter(a=>[a.name,a.phone,a.jobTitle,a.city].join(" ").toLowerCase().includes(term));
+  $("totalApps").textContent=applications.length;
+  const todayStr=new Date().toDateString();
+  $("todayApps").textContent=applications.filter(a=>a.createdAt?.toDate && a.createdAt.toDate().toDateString()===todayStr).length;
+  $("applicationRows").innerHTML=rows.length?rows.map(a=>{
+    const dt=a.createdAt?.toDate ? a.createdAt.toDate().toLocaleDateString("en-IN") : "-";
+    return `<tr><td>${esc(dt)}</td><td>${esc(a.name)}</td><td>${esc(a.age)}</td><td>${esc(a.phone)}</td><td>${esc(a.jobTitle)}</td><td>${esc(a.city)}</td></tr>`;
+  }).join(""):`<tr><td colspan="6">No matching applications.</td></tr>`;
+}
+
+$("adminLoginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!auth){$("loginMessage").textContent="Firebase Auth is not initialized.";return;}
+  const f=new FormData(e.currentTarget);
+  try{
+    await signInWithEmailAndPassword(auth,String(f.get("email")).trim(),String(f.get("password")));
+    $("adminLogin").classList.add("hidden");
+    $("adminDashboard").classList.remove("hidden");
+    startApplications();
+  }catch(err){
+    $("loginMessage").textContent=err.message||"Login failed.";
+  }
+});
+
+$("refreshApps")?.addEventListener("click",startApplications);
+$("adminSearch")?.addEventListener("input",renderApplications);
+$("adminLogout")?.addEventListener("click",async()=>{if(auth)await signOut(auth);if(unsubscribe)unsubscribe();$("adminDashboard").classList.add("hidden");$("adminPinGate").classList.remove("hidden");});
+$("exportCsv")?.addEventListener("click",()=>{
+  const csv=["Date,Name,Age,Phone,Job,City",...applications.map(a=>[a.createdAt?.toDate?a.createdAt.toDate().toLocaleDateString("en-IN"):"",a.name,a.age,a.phone,a.jobTitle,a.city].map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(","))].join("\n");
+  const blob=new Blob([csv],{type:"text/csv"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="her-jobs-applications.csv";a.click();URL.revokeObjectURL(url);
+});
+
+if(auth){
+  onAuthStateChanged(auth,user=>{
+    if(user && adminPinPassed){$("adminLogin").classList.add("hidden");$("adminDashboard").classList.remove("hidden");startApplications();}
+  });
+}
+
+renderFilters();
+renderJobs();
 </script>
-</body></html>
+</body>
+</html>
